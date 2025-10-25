@@ -2,15 +2,14 @@
 
 ## Requirements
 
-- requirement 1
-- requirement 2
+- PyTorch
+- scikit-learn (sklearn)
+- pandas
+- tqdm
 
-Note: Please ensure `bash` shell is used. All above listed requirements will be automatically installed when using `./run.sh`.
+# Usage
 
-## Usage
-
-1. Run `./run.sh`. This will build the `venv` for you and run `main.py`.
-2. Run `./cleanup.sh` when complete.
+Run main.py using appropriate arguments. Check main.py for details.
 
 ## Authors and acknowledgment
 
