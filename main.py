@@ -9,6 +9,7 @@ import torch
 import pandas
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
+from sklearn.metrics import accuracy_score, classification_report
 import numpy
 import tqdm
 
@@ -55,7 +56,7 @@ class MultiHeadClassifier(torch.nn.Module):
 
     def forward(self, input_features: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         input_features = self.flatten(input_features)
-        
+
         input_features = self.shared(input_features)
 
         out_cancer_type = self.head_cancer_type(input_features)
@@ -89,11 +90,16 @@ def train_loop(dataloader: torch.utils.data.DataLoader, model: torch.nn.Module, 
 
         print(f"TRAIN: average loss is {running_loss / len(dataloader)} for epoch {epoch}")
 
-def test_loop(dataloader: torch.utils.data.DataLoader, model: torch.nn.Module, torch_device: torch.device):
+def test_loop(dataloader: torch.utils.data.DataLoader, model: torch.nn.Module, torch_device: torch.device, label_encoder_cancer_type: LabelEncoder, label_encoder_risk_level: LabelEncoder):
     model.eval()
 
     running_loss = 0.0
     criterion = torch.nn.CrossEntropyLoss()
+
+    predicted_cancer_types = []
+    true_cancer_types = []
+    predicted_risk_levels = []
+    true_risk_levels = []
 
     with torch.no_grad():
         for input_features, target_cancer_type, target_risk_level in dataloader:
@@ -101,15 +107,36 @@ def test_loop(dataloader: torch.utils.data.DataLoader, model: torch.nn.Module, t
             target_cancer_type = target_cancer_type.to(torch_device)
             target_risk_level = target_risk_level.to(torch_device)
 
-            predicted_cancer, predicted_risk_level = model(input_features)
+            predicted_cancer_type, predicted_risk_level = model(input_features)
 
-            loss_cancer_type = criterion(predicted_cancer, target_cancer_type)
+            loss_cancer_type = criterion(predicted_cancer_type, target_cancer_type)
             loss_risk_level = criterion(predicted_risk_level, target_risk_level)
             loss = (0.5 * loss_cancer_type) + (0.5 * loss_risk_level)
             running_loss += loss.item()
-    
+
+            predicted_cancer_types.append(predicted_cancer_type.detach().cpu().argmax(dim=1).numpy())
+            true_cancer_types.append(target_cancer_type.detach().cpu().numpy())
+            predicted_risk_levels.append(predicted_risk_level.detach().cpu().argmax(dim=1).numpy())
+            true_risk_levels.append(target_risk_level.detach().cpu().numpy())
+
     print(f"TEST: average loss is {running_loss / len(dataloader)}")
 
+    predicted_cancer_types = numpy.concatenate(predicted_cancer_types)
+    true_cancer_types = numpy.concatenate(true_cancer_types)
+    predicted_risk_levels = numpy.concatenate(predicted_risk_levels)
+    true_risk_levels = numpy.concatenate(true_risk_levels)
+
+    print("Cancer_Type classification report:")
+    print(classification_report(true_cancer_types, predicted_cancer_types, target_names=label_encoder_cancer_type.classes_))
+
+    print("Risk_Level classification report:")
+    print(classification_report(true_risk_levels, predicted_risk_levels, target_names=label_encoder_risk_level.classes_))
+
+    cancer_type_accuracy = accuracy_score(true_cancer_types, predicted_cancer_types)
+    risk_level_accuracy = accuracy_score(true_risk_levels, predicted_risk_levels)
+
+    print(f"Cancer_Type Accuracy Score: {cancer_type_accuracy}")
+    print(f"Risk_Level Accuracy Score: {risk_level_accuracy}")    
 
 def main(args):
     torch_device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
@@ -136,7 +163,7 @@ def main(args):
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer=optimizer, T_max=args.epochs)
 
     train_loop(train_dataloader, model, torch_device, args.epochs, criterion, optimizer, scheduler)
-    test_loop(test_dataloader, model, torch_device)
+    test_loop(test_dataloader, model, torch_device, label_encoder_cancer_type, label_encoder_risk_level)
 
 
 if __name__ == "__main__":
