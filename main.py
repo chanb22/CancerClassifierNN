@@ -54,8 +54,9 @@ class MultiHeadClassifier(torch.nn.Module):
         )
 
     def forward(self, input_features: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        input_features = self.shared(input_features)
         input_features = self.flatten(input_features)
+        
+        input_features = self.shared(input_features)
 
         out_cancer_type = self.head_cancer_type(input_features)
         out_risk_level = self.head_risk_level(input_features)
@@ -114,6 +115,8 @@ def main(args):
     torch_device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
     print(f"PyTorch is using the {torch_device} device.")
 
+    torch.manual_seed(42)
+
     dataframe = pandas.read_csv(args.dataset_path)
     label_encoder_cancer_type = LabelEncoder()
     label_encoder_risk_level = LabelEncoder()
@@ -129,7 +132,7 @@ def main(args):
 
     model = MultiHeadClassifier().to(device=torch_device, dtype=torch.float32)
     criterion = torch.nn.CrossEntropyLoss()
-    optimizer = torch.optim.AdamW(params=model.parameters())
+    optimizer = torch.optim.AdamW(params=model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer=optimizer, T_max=args.epochs)
 
     train_loop(train_dataloader, model, torch_device, args.epochs, criterion, optimizer, scheduler)
@@ -141,5 +144,6 @@ if __name__ == "__main__":
     arg_parser.add_argument("--dataset_path", type=str, default="cancer-risk-factors.csv", help="Path to dataset in CSV format")
     arg_parser.add_argument("--epochs", type=int, default=69, help="Number of training epochs")
     arg_parser.add_argument("--batch_size", type=int, default=64, help="Batch size")
+    arg_parser.add_argument("--learning_rate", type=float, default=0.001, help="Learning rate")
     args = arg_parser.parse_args()
     main(args)
