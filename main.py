@@ -20,6 +20,7 @@ from utils.save_results import save_results
 
 
 class CancerDataset(torch.utils.data.Dataset):
+
     def __init__(
         self,
         input_features: numpy.ndarray,
@@ -42,6 +43,7 @@ class CancerDataset(torch.utils.data.Dataset):
 
 
 class MultiHeadClassifier(torch.nn.Module):
+
     def __init__(self):
         super().__init__()
 
@@ -63,21 +65,13 @@ class MultiHeadClassifier(torch.nn.Module):
             torch.nn.ReLU(),
             torch.nn.Linear(32, 5),
         )
-        self.head_risk_level = torch.nn.Sequential(
-            torch.nn.Linear(64, 32),
-            torch.nn.ReLU(),
-            torch.nn.Linear(32, 3),
-        )
 
     def forward(
         self, input_features: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor]:
         input_features = self.flatten(input_features)
-
         input_features = self.shared(input_features)
-
         out_cancer_type = self.head_cancer_type(input_features)
-
         return out_cancer_type
 
 
@@ -331,12 +325,18 @@ def main(args):
     # Specify model
     model = MultiHeadClassifier().to(device=torch_device, dtype=torch.float32)
 
-    # Specify loss criterion, optimiser and learning rate scheduler
+    # Specify loss criterion
     criterion = torch.nn.CrossEntropyLoss()
-    optimizer = torch.optim.AdamW(
-        params=model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay
-    )
 
+    # Specify optimiser
+    if args.optimizer == "adam":
+        optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
+    elif args.optimizer == "sgd":
+        optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate)
+    elif args.optimizer == "rmsprop":
+        optimizer = torch.optim.RMSProp(model.parameters(), lr=args.learning_rate)
+
+    # Specify learning rate scheduler
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer=optimizer, T_max=args.num_epochs
     )
@@ -377,6 +377,11 @@ def main(args):
     datetime_str = now.strftime("%Y-%m-%d %H:%M:%S")
     save_results(
         datetime_str,
+        args.random_seed,
+        args.batch_size,
+        args.learning_rate,
+        args.optimizer,
+        args.early_stopping_patience,
         0,
         0,
         0,
@@ -389,11 +394,6 @@ def main(args):
         -1,
         -1,
         -1,
-        args.random_seed,
-        args.batch_size,
-        args.learning_rate,
-        args.weight_decay,
-        args.early_stopping_patience,
     )
 
 
@@ -444,10 +444,10 @@ if __name__ == "__main__":
     )
 
     arg_parser.add_argument(
-        "--weight_decay",
-        type=float,
-        default=1e-2,
-        help="Weight decay for the optimizer.",
+        "--optimizer",
+        type=str,
+        default="adam",
+        help="Optimizer to use for training (adam, sgd or rmsprop).",
     )
 
     arg_parser.add_argument(

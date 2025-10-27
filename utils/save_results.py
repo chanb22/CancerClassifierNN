@@ -7,6 +7,11 @@ import csv
 
 def save_results(
     datetime_str,
+    random_seed,
+    batch_size,
+    learning_rate,
+    optimizer,
+    early_stopping_patience,
     val_accuracy,
     val_f1,
     val_precision,
@@ -19,11 +24,6 @@ def save_results(
     test_time_usage,
     train_ram_usage,
     test_ram_usage,
-    random_seed,
-    batch_size,
-    learning_rate,
-    weight_decay,
-    early_stopping_patience,
 ):
     header = list(locals().keys())
     results_row = list(locals().values())[:-1]
