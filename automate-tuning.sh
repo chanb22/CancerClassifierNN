@@ -4,10 +4,12 @@
 
 source ./venv/bin/activate
 
-# act_funcs=('relu' 'leaky-relu' 'sigmoid')
 # optims=('adam' 'sgd' 'lamb' 'rmsprop')
+# act_funcs=('mish' relu' 'leaky-relu' 'sigmoid')
+# num_layers=(1 3 5 10)
+# dropout=(0.0 0.1 0.25 0.50)
 
-random_seeds=(11 22 33 44 55)
+random_seeds=(11 22 33)
 for r in "${random_seeds[@]}"; do
 	batch_sizes=(16 32 64 128)
 	for b in "${batch_sizes[@]}"; do

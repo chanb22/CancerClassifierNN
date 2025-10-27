@@ -5,13 +5,18 @@
 ### Date: 25 October 2025
 
 import argparse
+
 import torch
-import pandas
+
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.metrics import accuracy_score, classification_report
+
+import pandas
 import numpy
 import tqdm
+
+from utils.save_results import save_results
 
 
 class CancerDataset(torch.utils.data.Dataset):
@@ -192,23 +197,34 @@ def test_loop(
 
     with torch.no_grad():
         for input_features, target_cancer_type, target_risk_level in test_dataloader:
+
+            # Send data to GPU
             input_features = input_features.to(torch_device)
+
+            # Send labels to GPU
             target_cancer_type = target_cancer_type.to(torch_device)
             target_risk_level = target_risk_level.to(torch_device)
 
+            # Perform predictions
             predicted_cancer_type, predicted_risk_level = model(input_features)
 
+            # Calc individual losses
             loss_cancer_type = criterion(predicted_cancer_type, target_cancer_type)
             loss_risk_level = criterion(predicted_risk_level, target_risk_level)
+
+            # Combine and add to running loss
             loss = (cancer_type_loss_weight * loss_cancer_type) + (
                 (1.0 - cancer_type_loss_weight) * loss_risk_level
             )
             running_loss += loss.item()
 
+            # Calc prediction class for cancer type
             predicted_cancer_types.append(
                 predicted_cancer_type.detach().cpu().argmax(dim=1).numpy()
             )
             true_cancer_types.append(target_cancer_type.detach().cpu().numpy())
+
+            # Calc prediction class for risk level
             predicted_risk_levels.append(
                 predicted_risk_level.detach().cpu().argmax(dim=1).numpy()
             )
@@ -216,19 +232,41 @@ def test_loop(
 
     print(f"Test | test loss = {running_loss / len(test_dataloader)}.")
 
+    # Convert lists to numpy arrays
     predicted_cancer_types = numpy.concatenate(predicted_cancer_types)
     true_cancer_types = numpy.concatenate(true_cancer_types)
     predicted_risk_levels = numpy.concatenate(predicted_risk_levels)
     true_risk_levels = numpy.concatenate(true_risk_levels)
 
+    # Calc metrics report
     print("Cancer_Type classification report:")
-    print(
-        classification_report(
-            true_cancer_types,
-            predicted_cancer_types,
-            target_names=label_encoder_cancer_type.classes_,
-            zero_division=1,
-        )
+    report_str = classification_report(
+        true_cancer_types,
+        predicted_cancer_types,
+        target_names=label_encoder_cancer_type.classes_,
+        zero_division=1,
+    )
+    print(report_str)
+
+    # Recalc metrics report as dictionary to extract values
+    report_dict = classification_report(
+        true_cancer_types,
+        predicted_cancer_types,
+        target_names=label_encoder_cancer_type.classes_,
+        zero_division=1,
+        output_dict=True,
+    )
+
+    cancer_type_accuracy = accuracy_score(true_cancer_types, predicted_cancer_types)
+    print(f"Cancer_Type Accuracy Score: {cancer_type_accuracy}")
+
+    # NOTE: We return macro avgs as opposed weighted avgs as macro better reflects imbalanced datasets (performance is worse but a better reflection)
+
+    return (
+        cancer_type_accuracy,
+        report_dict["macro avg"]["f1-score"],
+        report_dict["macro avg"]["precision"],
+        report_dict["macro avg"]["recall"],
     )
 
     print("Risk_Level classification report:")
@@ -240,11 +278,7 @@ def test_loop(
             zero_division=1,
         )
     )
-
-    cancer_type_accuracy = accuracy_score(true_cancer_types, predicted_cancer_types)
     risk_level_accuracy = accuracy_score(true_risk_levels, predicted_risk_levels)
-
-    print(f"Cancer_Type Accuracy Score: {cancer_type_accuracy}")
     print(f"Risk_Level Accuracy Score: {risk_level_accuracy}")
 
 
@@ -372,13 +406,39 @@ def main(args):
     print(f"Loaded existing checkpoint file from {args.checkpoint_path} for testing.")
 
     # Test loop
-    test_loop(
+    test_accuracy, test_f1, test_precision, test_recall = test_loop(
         test_dataloader,
         model,
         torch_device,
         label_encoder_cancer_type,
         label_encoder_risk_level,
         args.cancer_type_loss_weight,
+    )
+
+    # Save results to .csv
+    from datetime import datetime
+
+    now = datetime.now()
+    datetime_str = now.strftime("%Y-%m-%d %H:%M:%S")
+    save_results(
+        datetime_str,
+        0,
+        0,
+        0,
+        0,
+        test_accuracy,
+        test_f1,
+        test_precision,
+        test_recall,
+        -1,
+        -1,
+        -1,
+        -1,
+        args.random_seed,
+        args.batch_size,
+        args.learning_rate,
+        args.weight_decay,
+        args.early_stopping_patience,
     )
 
 
