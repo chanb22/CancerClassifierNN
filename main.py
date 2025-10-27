@@ -28,9 +28,8 @@ class CancerDataset(torch.utils.data.Dataset):
         # Specify data types
         self.input_features = torch.tensor(input_features, dtype=torch.float32)
         self.target_cancer_type_encoded = torch.tensor(
-            target_cancer_type_encoded, dtype=torch.int64
+            target_cancer_type_encoded, dtype=torch.uint8
         )
-        # FIXME: Use uint8 instead of int64
 
     def __len__(self) -> int:
         return self.input_features.size(dim=0)
@@ -96,10 +95,6 @@ def train_loop(
     checkpoint_path: str,
     use_amp: bool,
 ):
-    # FIXME: This should go inside epoch loss beace model.eval() is there
-    # Set training mode
-    model.train()
-
     # Init vars
     best_val_loss = float("inf")
     best_epoch = 0
@@ -112,6 +107,9 @@ def train_loop(
 
     # Run loop
     for epoch in range(1, num_epochs + 1):
+
+        # Set model to training mode
+        model.train()
 
         train_running_loss = 0.0
 
