@@ -64,30 +64,34 @@ class MultiHeadClassifier(torch.nn.Module):
 
         return out_cancer_type, out_risk_level
 
-def train_loop(train_dataloader: torch.utils.data.DataLoader, val_dataloader: torch.utils.data.DataLoader, model: torch.nn.Module, torch_device: torch.device, num_epochs: int, criterion: torch.nn.modules.loss._Loss, optimizer: torch.optim.Optimizer, scheduler: torch.optim.lr_scheduler.LRScheduler, early_stopping_patience: int, early_stopping_delta: float, checkpoint_path: str, cancer_type_loss_weight: float):
+def train_loop(train_dataloader: torch.utils.data.DataLoader, val_dataloader: torch.utils.data.DataLoader, model: torch.nn.Module, torch_device: torch.device, num_epochs: int, criterion: torch.nn.modules.loss._Loss, optimizer: torch.optim.Optimizer, scheduler: torch.optim.lr_scheduler.LRScheduler, early_stopping_patience: int, early_stopping_delta: float, checkpoint_path: str, cancer_type_loss_weight: float, use_amp: bool):
     model.train()
 
     best_val_loss = float('inf')
     best_epoch = 0
     early_stopping_counter = 0
 
+    gradient_scaler = torch.amp.grad_scaler.GradScaler(device=torch_device.type, enabled=use_amp)
+
     for epoch in range(1, num_epochs + 1):
         train_running_loss = 0.0
 
-        for input_features, target_cancer_type, target_risk_level in tqdm.tqdm(train_dataloader, desc=f"Epoch | training {epoch}..."):
-            input_features = input_features.to(torch_device)
-            target_cancer_type = target_cancer_type.to(torch_device)
-            target_risk_level = target_risk_level.to(torch_device)
+        for input_features, target_cancer_type, target_risk_level in tqdm.tqdm(train_dataloader, desc=f"Epoch {epoch} | training with{ " AMP" if use_amp else "out AMP"}"):
+            with torch.autocast(device_type=torch_device.type, enabled=use_amp):
+                input_features = input_features.to(torch_device)
+                target_cancer_type = target_cancer_type.to(torch_device)
+                target_risk_level = target_risk_level.to(torch_device)
 
-            predicted_cancer, predicted_risk_level = model(input_features)
+                predicted_cancer, predicted_risk_level = model(input_features)
 
-            loss_cancer_type = criterion(predicted_cancer, target_cancer_type)
-            loss_risk_level = criterion(predicted_risk_level, target_risk_level)
-            loss = (cancer_type_loss_weight * loss_cancer_type) + ((1.0 - cancer_type_loss_weight) * loss_risk_level)
-            train_running_loss += loss.item()
+                loss_cancer_type = criterion(predicted_cancer, target_cancer_type)
+                loss_risk_level = criterion(predicted_risk_level, target_risk_level)
+                loss = (cancer_type_loss_weight * loss_cancer_type) + ((1.0 - cancer_type_loss_weight) * loss_risk_level)
+                train_running_loss += loss.item()
 
-            loss.backward()
-            optimizer.step()
+            gradient_scaler.scale(loss).backward()
+            gradient_scaler.step(optimizer)
+            gradient_scaler.update()
             optimizer.zero_grad(set_to_none=True)
         
         scheduler.step()
@@ -204,7 +208,7 @@ def main(args):
     optimizer = torch.optim.AdamW(params=model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer=optimizer, T_max=args.epochs)
 
-    train_loop(train_dataloader, val_dataloader, model, torch_device, args.epochs, criterion, optimizer, scheduler, args.early_stopping_patience, args.early_stopping_delta, args.checkpoint_path, args.cancer_type_loss_weight)
+    train_loop(train_dataloader, val_dataloader, model, torch_device, args.epochs, criterion, optimizer, scheduler, args.early_stopping_patience, args.early_stopping_delta, args.checkpoint_path, args.cancer_type_loss_weight, args.use_amp)
 
     checkpoint = torch.load(args.checkpoint_path, map_location=torch_device)
     model.load_state_dict(checkpoint)
@@ -215,14 +219,15 @@ def main(args):
 if __name__ == "__main__":
     arg_parser = argparse.ArgumentParser()
     arg_parser.add_argument("--dataset_path", type=str, default="cancer-risk-factors.csv", help="Path to dataset in CSV format.")
-    arg_parser.add_argument("--epochs", type=int, default=100, help="Number of training epochs.")
+    arg_parser.add_argument("--epochs", type=int, default=200, help="Number of training epochs.")
     arg_parser.add_argument("--batch_size", type=int, default=64, help="Batch size.")
     arg_parser.add_argument("--learning_rate", type=float, default=1e-3, help="Learning rate for the optimizer.")
     arg_parser.add_argument("--weight_decay", type=float, default=1e-2, help="Weight decay for the optimizer.")
-    arg_parser.add_argument("--early_stopping_patience", type=int, default=10, help="How many epochs to allow without improvement in loss before early stopping. Set to 0 to disable early stopping.")
-    arg_parser.add_argument("--early_stopping_delta", type=float, default=1e-5, help="How much better a new epoch loss must be to count as an improvement over the last best one.")
+    arg_parser.add_argument("--early_stopping_patience", type=int, default=20, help="How many epochs to allow without improvement in loss before early stopping. Set to 0 to disable early stopping.")
+    arg_parser.add_argument("--early_stopping_delta", type=float, default=1e-3, help="How much better a new epoch's loss must be to count as an improvement over the last best one.")
     arg_parser.add_argument("--checkpoint_path", type=str, default="best_epoch.pt", help="Path to model checkpoint file to be saved during training.")
     arg_parser.add_argument("--cancer_type_loss_weight", type=float, default=0.5, help="Weight for Cancer_Type vs. Risk_Level in loss calculation (0.0 to 1.0). Higher values care about Cancer_Type more, lower cares about Risk_Level more, 0.5 means equal weighting. 1.0 would only consider Cancer_Type while 0.0 would only consider Risk_Level.")
+    arg_parser.add_argument("--use_amp", type=bool, default=False, help="Whether to use Automatic Mixed Precision.")
     
     args = arg_parser.parse_args()
     main(args)
