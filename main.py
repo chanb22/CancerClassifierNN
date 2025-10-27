@@ -175,6 +175,27 @@ def train_loop(
                 )
                 break
 
+    # # Recalc metrics report as dictionary to extract values
+    # report_dict = classification_report(
+    #     true_cancer_types,
+    #     predicted_cancer_types,
+    #     target_names=label_encoder_cancer_type.classes_,
+    #     zero_division=1,
+    #     output_dict=True,
+    # )
+    #
+    # cancer_type_accuracy = accuracy_score(true_cancer_types, predicted_cancer_types)
+    # print(f"Cancer_Type Accuracy Score: {cancer_type_accuracy}")
+    #
+    # # NOTE: We return macro avgs as opposed weighted avgs as macro better reflects imbalanced datasets (performance is worse but a better reflection)
+    #
+    # return (
+    #     cancer_type_accuracy,
+    #     report_dict["macro avg"]["f1-score"],
+    #     report_dict["macro avg"]["precision"],
+    #     report_dict["macro avg"]["recall"],
+    # )
+
 
 def test_loop(
     test_dataloader: torch.utils.data.DataLoader,
@@ -342,7 +363,7 @@ def main(args):
     )
 
     # Train model
-    train_loop(
+    val_accuracy, val_f1, val_precision, val_recall = train_loop(
         train_dataloader,
         val_dataloader,
         model,
@@ -382,10 +403,10 @@ def main(args):
         args.learning_rate,
         args.optimizer,
         args.early_stopping_patience,
-        0,
-        0,
-        0,
-        0,
+        val_accuracy,
+        val_f1,
+        val_precision,
+        val_recall,
         test_accuracy,
         test_f1,
         test_precision,
