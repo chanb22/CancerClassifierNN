@@ -24,13 +24,13 @@ class CancerDataset(torch.utils.data.Dataset):
         self,
         input_features: numpy.ndarray,
         target_cancer_type_encoded: numpy.ndarray,
-        target_risk_level: numpy.ndarray,
     ):
+        # Specify data types
         self.input_features = torch.tensor(input_features, dtype=torch.float32)
         self.target_cancer_type_encoded = torch.tensor(
             target_cancer_type_encoded, dtype=torch.int64
         )
-        self.target_risk_level = torch.tensor(target_risk_level, dtype=torch.int64)
+        # FIXME: Use uint8 instead of int64
 
     def __len__(self) -> int:
         return self.input_features.size(dim=0)
@@ -39,7 +39,6 @@ class CancerDataset(torch.utils.data.Dataset):
         return (
             self.input_features[index],
             self.target_cancer_type_encoded[index],
-            self.target_risk_level[index],
         )
 
 
@@ -79,9 +78,8 @@ class MultiHeadClassifier(torch.nn.Module):
         input_features = self.shared(input_features)
 
         out_cancer_type = self.head_cancer_type(input_features)
-        out_risk_level = self.head_risk_level(input_features)
 
-        return out_cancer_type, out_risk_level
+        return out_cancer_type
 
 
 def train_loop(
@@ -96,40 +94,45 @@ def train_loop(
     early_stopping_patience: int,
     early_stopping_delta: float,
     checkpoint_path: str,
-    cancer_type_loss_weight: float,
     use_amp: bool,
 ):
+    # FIXME: This should go inside epoch loss beace model.eval() is there
+    # Set training mode
     model.train()
 
+    # Init vars
     best_val_loss = float("inf")
     best_epoch = 0
     early_stopping_counter = 0
 
+    # Init gradient scaler
     gradient_scaler = torch.amp.grad_scaler.GradScaler(
         device=torch_device.type, enabled=use_amp
     )
 
+    # Run loop
     for epoch in range(1, num_epochs + 1):
+
         train_running_loss = 0.0
 
-        for input_features, target_cancer_type, target_risk_level in tqdm.tqdm(
+        for input_features, target_cancer_type in tqdm.tqdm(
             train_dataloader,
             desc=f"Epoch {epoch} | training with{ " AMP" if use_amp else "out AMP"}",
         ):
             with torch.autocast(device_type=torch_device.type, enabled=use_amp):
+
+                # Send data to GPU
                 input_features = input_features.to(torch_device)
                 target_cancer_type = target_cancer_type.to(torch_device)
-                target_risk_level = target_risk_level.to(torch_device)
 
-                predicted_cancer, predicted_risk_level = model(input_features)
+                # Perform predictions
+                predicted_cancer = model(input_features)
 
-                loss_cancer_type = criterion(predicted_cancer, target_cancer_type)
-                loss_risk_level = criterion(predicted_risk_level, target_risk_level)
-                loss = (cancer_type_loss_weight * loss_cancer_type) + (
-                    (1.0 - cancer_type_loss_weight) * loss_risk_level
-                )
+                # Calc training loss and append to running loss
+                loss = criterion(predicted_cancer, target_cancer_type)
                 train_running_loss += loss.item()
 
+            # Update weights
             gradient_scaler.scale(loss).backward()
             gradient_scaler.step(optimizer)
             gradient_scaler.update()
@@ -137,31 +140,35 @@ def train_loop(
 
         scheduler.step()
 
+        # Calc training loss for epoch
         train_loss = train_running_loss / len(train_dataloader)
 
+        # Set model to evaluation mode
         model.eval()
+
         val_running_loss = 0.0
         with torch.no_grad():
-            for input_features, target_cancer_type, target_risk_level in val_dataloader:
+            for input_features, target_cancer_type in val_dataloader:
+
+                # Send data to GPU
                 input_features = input_features.to(torch_device)
                 target_cancer_type = target_cancer_type.to(torch_device)
-                target_risk_level = target_risk_level.to(torch_device)
 
-                predicted_cancer_type, predicted_risk_level = model(input_features)
+                # Perform predictions
+                predicted_cancer_type = model(input_features)
 
-                loss_cancer_type = criterion(predicted_cancer_type, target_cancer_type)
-                loss_risk_level = criterion(predicted_risk_level, target_risk_level)
-                loss = (cancer_type_loss_weight * loss_cancer_type) + (
-                    (1.0 - cancer_type_loss_weight) * loss_risk_level
-                )
+                # Calc training loss and append to running loss
+                loss = criterion(predicted_cancer_type, target_cancer_type)
                 val_running_loss += loss.item()
 
+        # Calc validation loss for epoch
         val_loss = val_running_loss / len(val_dataloader)
 
         print(
             f"Epoch {epoch} | train loss = {train_loss:.4f}, validation loss = {val_loss:.4f}."
         )
 
+        # Check if significant loss improvement
         if val_loss < (best_val_loss - early_stopping_delta):
             best_val_loss = val_loss
             best_epoch = epoch
@@ -182,8 +189,6 @@ def test_loop(
     model: torch.nn.Module,
     torch_device: torch.device,
     label_encoder_cancer_type: LabelEncoder,
-    label_encoder_risk_level: LabelEncoder,
-    cancer_type_loss_weight: float,
 ):
     model.eval()
 
@@ -192,30 +197,21 @@ def test_loop(
 
     predicted_cancer_types = []
     true_cancer_types = []
-    predicted_risk_levels = []
-    true_risk_levels = []
 
     with torch.no_grad():
-        for input_features, target_cancer_type, target_risk_level in test_dataloader:
+        for input_features, target_cancer_type in test_dataloader:
 
             # Send data to GPU
             input_features = input_features.to(torch_device)
 
             # Send labels to GPU
             target_cancer_type = target_cancer_type.to(torch_device)
-            target_risk_level = target_risk_level.to(torch_device)
 
             # Perform predictions
-            predicted_cancer_type, predicted_risk_level = model(input_features)
+            predicted_cancer_type = model(input_features)
 
             # Calc individual losses
-            loss_cancer_type = criterion(predicted_cancer_type, target_cancer_type)
-            loss_risk_level = criterion(predicted_risk_level, target_risk_level)
-
-            # Combine and add to running loss
-            loss = (cancer_type_loss_weight * loss_cancer_type) + (
-                (1.0 - cancer_type_loss_weight) * loss_risk_level
-            )
+            loss = criterion(predicted_cancer_type, target_cancer_type)
             running_loss += loss.item()
 
             # Calc prediction class for cancer type
@@ -224,19 +220,11 @@ def test_loop(
             )
             true_cancer_types.append(target_cancer_type.detach().cpu().numpy())
 
-            # Calc prediction class for risk level
-            predicted_risk_levels.append(
-                predicted_risk_level.detach().cpu().argmax(dim=1).numpy()
-            )
-            true_risk_levels.append(target_risk_level.detach().cpu().numpy())
-
     print(f"Test | test loss = {running_loss / len(test_dataloader)}.")
 
     # Convert lists to numpy arrays
     predicted_cancer_types = numpy.concatenate(predicted_cancer_types)
     true_cancer_types = numpy.concatenate(true_cancer_types)
-    predicted_risk_levels = numpy.concatenate(predicted_risk_levels)
-    true_risk_levels = numpy.concatenate(true_risk_levels)
 
     # Calc metrics report
     print("Cancer_Type classification report:")
@@ -269,18 +257,6 @@ def test_loop(
         report_dict["macro avg"]["recall"],
     )
 
-    print("Risk_Level classification report:")
-    print(
-        classification_report(
-            true_risk_levels,
-            predicted_risk_levels,
-            target_names=label_encoder_risk_level.classes_,
-            zero_division=1,
-        )
-    )
-    risk_level_accuracy = accuracy_score(true_risk_levels, predicted_risk_levels)
-    print(f"Risk_Level Accuracy Score: {risk_level_accuracy}")
-
 
 def main(args):
 
@@ -303,11 +279,7 @@ def main(args):
         df["Cancer_Type"]
     )
 
-    # Encode risk level labels from string to int
-    label_encoder_risk_level = LabelEncoder()
-    target_risk_level_encoded = label_encoder_risk_level.fit_transform(df["Risk_Level"])
-
-    # Remove label and redundant fields
+    # Remove labels and unused fields
     input_feautures = df.drop(
         columns=["Patient_ID", "Overall_Risk_Score", "Cancer_Type", "Risk_Level"]
     ).to_numpy()
@@ -322,12 +294,9 @@ def main(args):
         input_feautures_test,
         target_cancer_type_trainval,
         target_cancer_type_test,
-        target_risk_level_trainval,
-        target_risk_level_test,
     ) = train_test_split(
         input_feautures,
         target_cancer_type_encoded,
-        target_risk_level_encoded,
         test_size=0.2,
         stratify=target_cancer_type_encoded,
     )
@@ -338,26 +307,17 @@ def main(args):
         input_feautures_val,
         target_cancer_type_train,
         target_cancer_type_val,
-        target_risk_level_train,
-        target_risk_level_val,
     ) = train_test_split(
         input_feautures_trainval,
         target_cancer_type_trainval,
-        target_risk_level_trainval,
         test_size=0.2,
         stratify=target_cancer_type_trainval,
     )
 
     # Build pytorch dataset objects for efficiency
-    train_dataset = CancerDataset(
-        input_feautures_train, target_cancer_type_train, target_risk_level_train
-    )
-    val_dataset = CancerDataset(
-        input_feautures_val, target_cancer_type_val, target_risk_level_val
-    )
-    test_dataset = CancerDataset(
-        input_feautures_test, target_cancer_type_test, target_risk_level_test
-    )
+    train_dataset = CancerDataset(input_feautures_train, target_cancer_type_train)
+    val_dataset = CancerDataset(input_feautures_val, target_cancer_type_val)
+    test_dataset = CancerDataset(input_feautures_test, target_cancer_type_test)
 
     # Build pytorch data loaders for efficiency
     train_dataloader = torch.utils.data.DataLoader(
@@ -396,7 +356,6 @@ def main(args):
         args.early_stopping_patience,
         args.early_stopping_delta,
         args.checkpoint_path,
-        args.cancer_type_loss_weight,
         args.use_amp,
     )
 
@@ -411,8 +370,6 @@ def main(args):
         model,
         torch_device,
         label_encoder_cancer_type,
-        label_encoder_risk_level,
-        args.cancer_type_loss_weight,
     )
 
     # Save results to .csv
@@ -520,14 +477,6 @@ if __name__ == "__main__":
         type=bool,
         default=False,
         help="Whether to use torch.compile.",
-    )
-
-    # Target weighting
-    arg_parser.add_argument(
-        "--cancer_type_loss_weight",
-        type=float,
-        default=0.5,
-        help="Weight for Cancer_Type vs. Risk_Level in loss calculation (0.0 to 1.0). Higher values care about Cancer_Type more, lower cares about Risk_Level more, 0.5 means equal weighting. 1.0 would only consider Cancer_Type while 0.0 would only consider Risk_Level.",
     )
 
     # Parse args
