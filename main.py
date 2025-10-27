@@ -227,6 +227,7 @@ def test_loop(
             true_cancer_types,
             predicted_cancer_types,
             target_names=label_encoder_cancer_type.classes_,
+            zero_division=1,
         )
     )
 
@@ -236,6 +237,7 @@ def test_loop(
             true_risk_levels,
             predicted_risk_levels,
             target_names=label_encoder_risk_level.classes_,
+            zero_division=1,
         )
     )
 
@@ -334,15 +336,20 @@ def main(args):
         test_dataset, batch_size=args.batch_size, shuffle=True
     )
 
+    # Specify model
     model = MultiHeadClassifier().to(device=torch_device, dtype=torch.float32)
+
+    # Specify loss criterion, optimiser and learning rate scheduler
     criterion = torch.nn.CrossEntropyLoss()
     optimizer = torch.optim.AdamW(
         params=model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay
     )
+
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer=optimizer, T_max=args.num_epochs
     )
 
+    # Train model
     train_loop(
         train_dataloader,
         val_dataloader,
@@ -359,10 +366,12 @@ def main(args):
         args.use_amp,
     )
 
+    # Load best model based on validation from training
     checkpoint = torch.load(args.checkpoint_path, map_location=torch_device)
     model.load_state_dict(checkpoint)
     print(f"Loaded existing checkpoint file from {args.checkpoint_path} for testing.")
 
+    # Test loop
     test_loop(
         test_dataloader,
         model,
