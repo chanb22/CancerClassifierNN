@@ -65,7 +65,7 @@ class MultiHeadClassifier(torch.nn.Module):
         layers = []
         current_dim = input_dim
         for i in range(n_layers):
-            next_dim = max(2 ** (n_layers - i), num_classes)
+            next_dim = max(2 ** (n_layers - i + 3), num_classes)
             layers.append(torch.nn.Linear(current_dim, next_dim))
             layers.append(torch.nn.BatchNorm1d(next_dim))
             layers.append(nn_act_func)
@@ -363,6 +363,7 @@ def main(args):
         act_func=args.act_func,
         dropout=args.dropout,
     ).to(device=torch_device, dtype=torch.float32)
+    print(model)
 
     # Specify loss criterion
     criterion = torch.nn.CrossEntropyLoss()
@@ -492,7 +493,7 @@ if __name__ == "__main__":
     arg_parser.add_argument(
         "--num_layers",
         type=int,
-        default=1,
+        default=2,
         help="Number of hidden layers in model.",
     )
 
