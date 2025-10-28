@@ -21,7 +21,7 @@ from utils.time_tracker import TimeTracker
 
 
 class CancerDataset(torch.utils.data.Dataset):
-
+    """Dataset class for the Cancer dataset"""
     def __init__(
         self,
         input_features: numpy.ndarray,
@@ -44,9 +44,9 @@ class CancerDataset(torch.utils.data.Dataset):
 
 
 class MultiHeadClassifier(torch.nn.Module):
-
+    """Neural network model definition class with configurable layers"""
     def __init__(
-        self, input_dim=17, num_classes=5, n_layers=1, act_func="relu", dropout=0.0
+        self, input_dim:int=17, num_classes:int=5, n_layers:int=3, act_func:str="adam", dropout:float=0.2
     ):
         super().__init__()
 
@@ -98,6 +98,7 @@ def train_loop(
     checkpoint_path: str,
     use_amp: bool,
 ):
+    """Training loop for model that also performs validation."""
     # Init vars
     best_epoch = 0
     best_val_loss = float("inf")
@@ -215,7 +216,7 @@ def test_loop(
     criterion: torch.nn.modules.loss._Loss,
     label_encoder_cancer_type: LabelEncoder,
 ):
-
+    """Testing loop for model that also evaluates metrics using scikit-learn"""
     # Init vars
     running_loss = 0.0
     predicted_cancer_types = []
@@ -287,6 +288,7 @@ def test_loop(
 
 
 def main(args):
+    """Main loop which sets up model for training and evaluation, taking many arguments in args.*"""
 
     # Determine if CPU or CUDA being used
     torch_device = (
@@ -452,9 +454,12 @@ def main(args):
     )
 
 def hyperparameter_search(args):
+    """
+    Helper function to perform automated hyperparameter search by repeatedly calling main() with each parameter set.
+    Using this function avoids repeating the one-time startup cost incurred from using external automation.
+    """
     print(f"Running automated hyperparameter search. Most of the other arguments will be ignored.")
 
-#    random_seeds = (11, 22, 33)
     batch_sizes = (32, 64)
     learning_rates = (0.01, 0.001, 0.0001)
     optimizers = ("adam", "sgd")
@@ -462,8 +467,6 @@ def hyperparameter_search(args):
     activation_functions = ("relu", "mish")
     dropouts = (0.0, 0.1, 0.2)
 
-#    for random_seed in random_seeds:
-#        args.random_seed = random_seed
     for batch_size in batch_sizes:
         args.batch_size = batch_size
         for learning_rate in learning_rates:
