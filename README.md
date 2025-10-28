@@ -15,6 +15,7 @@ Note: Please ensure `bash` shell is used. All above listed requirements will be 
 2. Run `./scripts/run-baseline.sh`. This will run `./baseline.py` for you and execute the baseline program.
 3. Run `./scripts/run-main.sh`. This will run `./main.py` for you and execute the neural network program with optimal hyper-parameters.
 4. Run `./scripts/automate-tuning.sh`. This will run `./main.py` for you repeatedly and hyper-parameter tune the neural network program.
+5. Run `./scripts/plot-results.sh`. This will run `./plot_results.py` for you and generate plots.
 
 Run `./scripts/cleanup.sh` when complete.
 
