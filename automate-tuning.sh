@@ -16,11 +16,8 @@ for r in "${random_seeds[@]}"; do
 		for l in "${learning_rates[@]}"; do
 			optims=('adam' 'sgd' 'rmsprop')
 			for o in "${optims[@]}"; do
-				early_stopping_patiences=(10 20 40)
-				for e in "${early_stopping_patiences[@]}"; do
-					# Run program
-					./venv/bin/python3 main.py --random_seed $r --batch_size $b --learning_rate $l --optimizer $o --early_stopping_patience $e
-				done
+				# Run program
+				./venv/bin/python3 main.py --random_seed $r --batch_size $b --learning_rate $l --optimizer $o
 			done
 		done
 	done

@@ -90,11 +90,12 @@ def train_loop(
     use_amp: bool,
 ):
     # Init vars
-    best_val_loss = float("inf")
     best_epoch = 0
+    best_val_loss = float("inf")
     early_stopping_counter = 0
 
     # Init gradient scaler
+    print(f"Training {"with AMP" if use_amp else "without AMP"}.")
     gradient_scaler = torch.amp.grad_scaler.GradScaler(
         device=torch_device.type, enabled=use_amp
     )
@@ -102,15 +103,18 @@ def train_loop(
     # Run loop
     for epoch in range(1, num_epochs + 1):
 
+        # --- Training
+
         # Set model to training mode
         model.train()
 
         train_running_loss = 0.0
+        for input_features, target_cancer_type in tqdm.tqdm(train_dataloader):
 
-        for input_features, target_cancer_type in tqdm.tqdm(
-            train_dataloader,
-            desc=f"Epoch {epoch} | training with{ " AMP" if use_amp else "out AMP"}",
-        ):
+            # Prepare for batch
+            optimizer.zero_grad(set_to_none=True)
+
+            # Use autocasting for mixed precision training
             with torch.autocast(device_type=torch_device.type, enabled=use_amp):
 
                 # Send data to GPU
@@ -124,16 +128,23 @@ def train_loop(
                 loss = criterion(predicted_cancer, target_cancer_type)
                 train_running_loss += loss.item()
 
-            # Update weights
+            # Do gradient scaling
             gradient_scaler.scale(loss).backward()
+
+            # Do gradient clipping
+            gradient_scaler.unscale_(optimizer)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 0.5)
+
+            # Feed loss for optimising using scaler
             gradient_scaler.step(optimizer)
             gradient_scaler.update()
-            optimizer.zero_grad(set_to_none=True)
 
         scheduler.step()
 
         # Calc training loss for epoch
         train_loss = train_running_loss / len(train_dataloader)
+
+        # --- Validation
 
         # Set model to evaluation mode
         model.eval()
@@ -162,54 +173,46 @@ def train_loop(
 
         # Check if significant loss improvement
         if val_loss < (best_val_loss - early_stopping_delta):
+
+            # New best epoch, update values
             best_val_loss = val_loss
             best_epoch = epoch
-            early_stopping_counter = 0
             torch.save(model.state_dict(), checkpoint_path)
+
+            # Reset counter
+            early_stopping_counter = 0
+
             print(f"Epoch {epoch} | saved best model to {checkpoint_path}.")
+
         elif early_stopping_patience > 0:
+
+            # No improvement, update counter
             early_stopping_counter += 1
+
+            # Check if some patience
             if early_stopping_counter > early_stopping_patience:
                 print(
                     f"Epoch {epoch} | early stopping after {early_stopping_patience} epochs without improvement, best was epoch {best_epoch}."
                 )
                 break
 
-    # # Recalc metrics report as dictionary to extract values
-    # report_dict = classification_report(
-    #     true_cancer_types,
-    #     predicted_cancer_types,
-    #     target_names=label_encoder_cancer_type.classes_,
-    #     zero_division=1,
-    #     output_dict=True,
-    # )
-    #
-    # cancer_type_accuracy = accuracy_score(true_cancer_types, predicted_cancer_types)
-    # print(f"Cancer_Type Accuracy Score: {cancer_type_accuracy}")
-    #
-    # # NOTE: We return macro avgs as opposed weighted avgs as macro better reflects imbalanced datasets (performance is worse but a better reflection)
-    #
-    # return (
-    #     cancer_type_accuracy,
-    #     report_dict["macro avg"]["f1-score"],
-    #     report_dict["macro avg"]["precision"],
-    #     report_dict["macro avg"]["recall"],
-    # )
-
+    return best_val_loss
 
 def test_loop(
     test_dataloader: torch.utils.data.DataLoader,
     model: torch.nn.Module,
     torch_device: torch.device,
+    criterion: torch.nn.modules.loss._Loss,
     label_encoder_cancer_type: LabelEncoder,
 ):
-    model.eval()
 
+    # Init vars
     running_loss = 0.0
-    criterion = torch.nn.CrossEntropyLoss()
-
     predicted_cancer_types = []
     true_cancer_types = []
+
+    # Set model to evaluation mode
+    model.eval()
 
     with torch.no_grad():
         for input_features, target_cancer_type in test_dataloader:
@@ -363,7 +366,7 @@ def main(args):
     )
 
     # Train model
-    val_accuracy, val_f1, val_precision, val_recall = train_loop(
+    val_accuracy = train_loop(
         train_dataloader,
         val_dataloader,
         model,
@@ -388,6 +391,7 @@ def main(args):
         test_dataloader,
         model,
         torch_device,
+        criterion,
         label_encoder_cancer_type,
     )
 
@@ -402,11 +406,7 @@ def main(args):
         args.batch_size,
         args.learning_rate,
         args.optimizer,
-        args.early_stopping_patience,
         val_accuracy,
-        val_f1,
-        val_precision,
-        val_recall,
         test_accuracy,
         test_f1,
         test_precision,
