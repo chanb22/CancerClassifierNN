@@ -8,7 +8,7 @@ import seaborn as sns
 sns.set(style="whitegrid", context="talk", font="serif")
 
 # Confusion matrices
-cm_baseline = np.array([
+cm_knn = np.array([
     [73, 10,  7,  0,  2],
     [13, 50, 10,  8,  3],
     [11,  6, 86,  0,  2],
@@ -30,13 +30,13 @@ cm_nn = np.array(
 labels = ["Breast", "Colon", "Lung", "Prostate", "Skin"]
 
 # Normalize confusion matrices to compare proportions
-cm_baseline_norm = cm_baseline / cm_baseline.sum(axis=1, keepdims=True)
+cm_knn_norm = cm_knn / cm_knn.sum(axis=1, keepdims=True)
 cm_nn_norm = cm_nn / cm_nn.sum(axis=1, keepdims=True)
 
 fig, axes = plt.subplots(1, 2, figsize=(11.5, 5.75))
 
 sns.heatmap(
-    cm_baseline_norm,
+    cm_knn_norm,
     annot=True,
     fmt=".2f",
     cmap="Reds",
@@ -44,7 +44,7 @@ sns.heatmap(
     yticklabels=labels,
     ax=axes[0],
 )
-axes[0].set_title("Baseline (k-means)")
+axes[0].set_title("Baseline (K-nearest neighbors)")
 
 sns.heatmap(
     cm_nn_norm,
@@ -66,7 +66,7 @@ plt.savefig("cm.png", dpi=300)
 plt.clf()
 
 # Create DataFrames for each classification report
-baseline_data = {
+knn_data = {
     "class": ["Breast", "Colon", "Lung", "Prostate", "Skin"],
     "precision": [0.63, 0.60, 0.70, 0.59, 0.50],
     "recall": [0.79, 0.60, 0.82, 0.57, 0.17],
@@ -80,13 +80,13 @@ nn_data = {
     "f1": [0.78, 0.72, 0.86, 0.70, 0.52],
 }
 
-baseline_avg = {"precision": 0.61, "recall": 0.59, "f1": 0.58}
+knn_avg = {"precision": 0.62, "recall": 0.64, "f1": 0.61}
 nn_avg = {"precision": 0.74, "recall": 0.75, "f1": 0.74}
 
-df_baseline = pd.DataFrame(baseline_data).assign(model="Baseline")
+df_knn = pd.DataFrame(knn_data).assign(model="Baseline")
 df_nn = pd.DataFrame(nn_data).assign(model="Neural Network")
 
-df = pd.concat([df_baseline, df_nn], ignore_index=True)
+df = pd.concat([df_knn, df_nn], ignore_index=True)
 
 # Plot per-class performance comparison
 metrics = ["precision", "recall", "f1"]
@@ -107,9 +107,9 @@ avg_df = pd.DataFrame(
     {
         "metric": ["precision", "recall", "f1"],
         "Baseline": [
-            baseline_avg["precision"],
-            baseline_avg["recall"],
-            baseline_avg["f1"],
+            knn_avg["precision"],
+            knn_avg["recall"],
+            knn_avg["f1"],
         ],
         "Neural Network": [nn_avg["precision"], nn_avg["recall"], nn_avg["f1"]],
     }
