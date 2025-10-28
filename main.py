@@ -44,35 +44,43 @@ class CancerDataset(torch.utils.data.Dataset):
 
 class MultiHeadClassifier(torch.nn.Module):
 
-    def __init__(self):
+    def __init__(
+        self, input_dim=17, num_classes=5, n_layers=1, act_func="relu", dropout=0.0
+    ):
         super().__init__()
 
+        # Set activation function
+        nn_act_func = None
+        if act_func == "relu":
+            nn_act_func = torch.nn.ReLU()
+        elif act_func == "leaky-relu":
+            nn_act_func = torch.nn.LeakyReLU()
+        elif act_func == "mish":
+            nn_act_func = torch.nn.Mish()
+
+        # Define flatten layer
         self.flatten = torch.nn.Flatten()
 
-        self.shared = torch.nn.Sequential(
-            torch.nn.Linear(17, 128),
-            torch.nn.BatchNorm1d(128),
-            torch.nn.Mish(),
-            torch.nn.Dropout(0.2),
-            torch.nn.Linear(128, 64),
-            torch.nn.BatchNorm1d(64),
-            torch.nn.Mish(),
-            torch.nn.Dropout(0.2),
-        )
+        # Define inner layers
+        layers = []
+        current_dim = input_dim
+        for i in range(n_layers):
+            next_dim = max(2 ** (n_layers - i), num_classes)
+            layers.append(torch.nn.Linear(current_dim, next_dim))
+            layers.append(torch.nn.BatchNorm1d(next_dim))
+            layers.append(nn_act_func)
+            layers.append(torch.nn.Dropout(dropout))
+            current_dim = next_dim
+        self.shared = torch.nn.Sequential(*layers)
 
-        self.head_cancer_type = torch.nn.Sequential(
-            torch.nn.Linear(64, 32),
-            torch.nn.ReLU(),
-            torch.nn.Linear(32, 5),
-        )
+        # Define classification head
+        self.head_cancer_type = torch.nn.Linear(current_dim, num_classes)
 
-    def forward(
-        self, input_features: torch.Tensor
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        input_features = self.flatten(input_features)
-        input_features = self.shared(input_features)
-        out_cancer_type = self.head_cancer_type(input_features)
-        return out_cancer_type
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x = self.flatten(x)
+        x = self.shared(x)
+        x = self.head_cancer_type(x)
+        return x
 
 
 def train_loop(
@@ -197,6 +205,7 @@ def train_loop(
                 break
 
     return best_val_loss
+
 
 def test_loop(
     test_dataloader: torch.utils.data.DataLoader,
@@ -347,7 +356,13 @@ def main(args):
     )
 
     # Specify model
-    model = MultiHeadClassifier().to(device=torch_device, dtype=torch.float32)
+    model = MultiHeadClassifier(
+        input_dim=17,
+        num_classes=5,
+        n_layers=args.num_layers,
+        act_func=args.act_func,
+        dropout=args.dropout,
+    ).to(device=torch_device, dtype=torch.float32)
 
     # Specify loss criterion
     criterion = torch.nn.CrossEntropyLoss()
@@ -366,7 +381,7 @@ def main(args):
     )
 
     # Train model
-    val_accuracy = train_loop(
+    val_loss = train_loop(
         train_dataloader,
         val_dataloader,
         model,
@@ -406,7 +421,10 @@ def main(args):
         args.batch_size,
         args.learning_rate,
         args.optimizer,
-        val_accuracy,
+        args.num_layers,
+        args.act_func,
+        args.dropout,
+        val_loss,
         test_accuracy,
         test_f1,
         test_precision,
@@ -469,6 +487,27 @@ if __name__ == "__main__":
         type=str,
         default="adam",
         help="Optimizer to use for training (adam, sgd or rmsprop).",
+    )
+
+    arg_parser.add_argument(
+        "--num_layers",
+        type=int,
+        default=1,
+        help="Number of hidden layers in model.",
+    )
+
+    arg_parser.add_argument(
+        "--act_func",
+        type=str,
+        default="relu",
+        help="Activation function to use in hidden layers (relu, leaky-relu or mish).",
+    )
+
+    arg_parser.add_argument(
+        "--dropout",
+        type=float,
+        default=0.0,
+        help="Dropout ratio to use in hidden layers.",
     )
 
     arg_parser.add_argument(
