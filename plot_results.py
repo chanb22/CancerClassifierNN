@@ -98,11 +98,13 @@ plt.show()
 # ---------------------------------------------------------------------
 # 1️⃣ Create DataFrames for each classification report
 # ---------------------------------------------------------------------
+
+# KNN BASELINE
 baseline_data = {
     "class": ["Breast", "Colon", "Lung", "Prostate", "Skin"],
-    "precision": [0.37, 0.00, 0.35, 0.40, 0.00],
-    "recall": [0.58, 0.00, 0.58, 0.54, 0.00],
-    "f1": [0.45, 0.00, 0.43, 0.46, 0.00],
+    "precision": [0.63, 0.60, 0.70, 0.59, 0.50],
+    "recall": [0.79, 0.60, 0.82, 0.57, 0.17],
+    "f1": [0.70, 0.60, 0.76, 0.58, 0.26],
 }
 
 nn_data = {
@@ -112,7 +114,7 @@ nn_data = {
     "f1": [0.78, 0.72, 0.86, 0.70, 0.52],
 }
 
-baseline_avg = {"precision": 0.24, "recall": 0.37, "f1": 0.29}
+baseline_avg = {"precision": 0.61, "recall": 0.59, "f1": 0.58}
 nn_avg = {"precision": 0.74, "recall": 0.75, "f1": 0.74}
 
 # Create DataFrames
