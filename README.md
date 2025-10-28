@@ -11,11 +11,12 @@ Note: Please ensure `bash` shell is used. All above listed requirements will be 
 
 ## Usage
 
-1. Run `./install.sh`. This will build the `venv` for you and install all dependencies.
-2. Run `./baseline.sh`. This will run `./kmeans.py` for you and execute the baseline program.
-3. Run `./run.sh`. This will run `./main.py` for you and execute the neural network program.
+1. Run `./scripts/install.sh`. This will build the `venv` for you and install all dependencies.
+2. Run `./scripts/run-baseline.sh`. This will run `./baseline.py` for you and execute the baseline program.
+3. Run `./scripts/run-main.sh`. This will run `./main.py` for you and execute the neural network program with optimal hyper-parameters.
+4. Run `./scripts/automate-tuning.sh`. This will run `./main.py` for you repeatedly and hyper-parameter tune the neural network program.
 
-Run `./cleanup.sh` when complete.
+Run `./scripts/cleanup.sh` when complete.
 
 ## Authors and acknowledgment
 
