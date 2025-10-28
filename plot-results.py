@@ -154,5 +154,5 @@ for cat_param in [
     )
     plt.title(f"Validation Loss vs {cat_param}")
     plt.tight_layout()
-    plt.savefig(f"val-vs-{cat_param.replace(" ", "-").lower()}.png", dpi=300)
+    plt.savefig(f"val-vs-{cat_param.lower()}.png", dpi=300)
     plt.clf()
