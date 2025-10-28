@@ -21,8 +21,6 @@ def save_results(
     test_recall,
     train_time_usage,
     test_time_usage,
-    train_ram_usage,
-    test_ram_usage,
 ):
     header = list(locals().keys())
     results_row = list(locals().values())[:-1]

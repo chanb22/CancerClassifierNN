@@ -17,6 +17,7 @@ import numpy
 import tqdm
 
 from utils.save_results import save_results
+from utils.time_tracker import TimeTracker
 
 
 class CancerDataset(torch.utils.data.Dataset):
@@ -381,7 +382,11 @@ def main(args):
         optimizer=optimizer, T_max=args.num_epochs
     )
 
+    # Init time tracker
+    time_tracker = TimeTracker()
+
     # Train model
+    time_tracker.start()
     val_loss = train_loop(
         train_dataloader,
         val_dataloader,
@@ -396,6 +401,8 @@ def main(args):
         args.checkpoint_path,
         args.use_amp,
     )
+    time_tracker.end()
+    train_time_usage = time_tracker.get_duration()
 
     # Load best model based on validation from training
     checkpoint = torch.load(args.checkpoint_path, map_location=torch_device)
@@ -403,6 +410,7 @@ def main(args):
     print(f"Loaded existing checkpoint file from {args.checkpoint_path} for testing.")
 
     # Test loop
+    time_tracker.start()
     test_accuracy, test_f1, test_precision, test_recall = test_loop(
         test_dataloader,
         model,
@@ -410,6 +418,8 @@ def main(args):
         criterion,
         label_encoder_cancer_type,
     )
+    time_tracker.end()
+    test_time_usage = time_tracker.get_duration()
 
     # Save results to .csv
     from datetime import datetime
@@ -430,10 +440,8 @@ def main(args):
         test_f1,
         test_precision,
         test_recall,
-        -1,
-        -1,
-        -1,
-        -1,
+        train_time_usage,
+        test_time_usage,
     )
 
 
