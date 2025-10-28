@@ -493,7 +493,7 @@ if __name__ == "__main__":
     arg_parser.add_argument(
         "--num_layers",
         type=int,
-        default=2,
+        default=5,
         help="Number of hidden layers in model.",
     )
 
@@ -517,6 +517,7 @@ if __name__ == "__main__":
         default=20,
         help="How many epochs to allow without improvement in loss before early stopping. Set to 0 to disable early stopping.",
     )
+
     arg_parser.add_argument(
         "--early_stopping_delta",
         type=float,
