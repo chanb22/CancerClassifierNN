@@ -5,4 +5,4 @@
 # Date: 25 October 2025
 
 source ./venv/bin/activate
-./venv/bin/python3 kmeans.py
+./venv/bin/python3 baseline.py
