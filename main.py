@@ -10,7 +10,7 @@ import torch
 
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder, StandardScaler
-from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import accuracy_score, classification_report, f1_score, confusion_matrix
 
 import pandas
 import numpy
@@ -264,18 +264,16 @@ def test_loop(
     print(report_str)
 
     # Recalc metrics report as dictionary to extract values
-    report_dict = classification_report(
-        true_cancer_types,
-        predicted_cancer_types,
-        target_names=label_encoder_cancer_type.classes_,
-        zero_division=1,
-        output_dict=True,
-    )
+    report_dict = classification_report(true_cancer_types, predicted_cancer_types, target_names=label_encoder_cancer_type.classes_, zero_division=1, output_dict=True)
 
     assert type(report_dict) is dict
 
     cancer_type_accuracy = accuracy_score(true_cancer_types, predicted_cancer_types)
     print(f"Cancer_Type Accuracy Score: {cancer_type_accuracy}")
+    cancer_f1_score = f1_score(true_cancer_types, predicted_cancer_types, average="weighted")
+    print(f"Cancer_Type F1-Score: {cancer_f1_score}")
+    cancer_confusion_matrix = confusion_matrix(true_cancer_types, predicted_cancer_types)
+    print(f"Cancer_Type Confusion Matrix: \n{cancer_confusion_matrix}")
 
     # NOTE: We return macro avgs as opposed weighted avgs as macro better reflects imbalanced datasets (performance is worse but a better reflection)
 
@@ -522,7 +520,7 @@ if __name__ == "__main__":
     arg_parser.add_argument(
         "--learning_rate",
         type=float,
-        default=1e-3,
+        default=1e-4,
         help="Learning rate for the optimizer.",
     )
 
@@ -536,7 +534,7 @@ if __name__ == "__main__":
     arg_parser.add_argument(
         "--num_layers",
         type=int,
-        default=2,
+        default=3,
         help="Number of hidden layers in model.",
     )
 
