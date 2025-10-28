@@ -30,13 +30,13 @@ class CancerDataset(torch.utils.data.Dataset):
         # Specify data types
         self.input_features = torch.tensor(input_features, dtype=torch.float32)
         self.target_cancer_type_encoded = torch.tensor(
-            target_cancer_type_encoded, dtype=torch.uint8
+            target_cancer_type_encoded, dtype=torch.int64
         )
 
     def __len__(self) -> int:
         return self.input_features.size(dim=0)
 
-    def __getitem__(self, index) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def __getitem__(self, index) -> tuple[torch.Tensor, torch.Tensor]:
         return (
             self.input_features[index],
             self.target_cancer_type_encoded[index],
@@ -141,8 +141,8 @@ def train_loop(
             gradient_scaler.scale(loss).backward()
 
             # Do gradient clipping
-            gradient_scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 0.5)
+#            gradient_scaler.unscale_(optimizer)
+#            torch.nn.utils.clip_grad_norm_(model.parameters(), 0.5)
 
             # Feed loss for optimising using scaler
             gradient_scaler.step(optimizer)
@@ -272,6 +272,8 @@ def test_loop(
         output_dict=True,
     )
 
+    assert type(report_dict) is dict
+
     cancer_type_accuracy = accuracy_score(true_cancer_types, predicted_cancer_types)
     print(f"Cancer_Type Accuracy Score: {cancer_type_accuracy}")
 
@@ -327,6 +329,7 @@ def main(args):
         target_cancer_type_encoded,
         test_size=0.2,
         stratify=target_cancer_type_encoded,
+        random_state=args.random_seed,
     )
 
     # Split into train and validation sets
@@ -340,6 +343,7 @@ def main(args):
         target_cancer_type_trainval,
         test_size=0.2,
         stratify=target_cancer_type_trainval,
+        random_state=args.random_seed,
     )
 
     # Build pytorch dataset objects for efficiency
@@ -377,7 +381,9 @@ def main(args):
     elif args.optimizer == "sgd":
         optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate)
     elif args.optimizer == "rmsprop":
-        optimizer = torch.optim.RMSProp(model.parameters(), lr=args.learning_rate)
+        optimizer = torch.optim.RMSprop(model.parameters(), lr=args.learning_rate)
+    else:
+        raise ValueError("Invalid optimizer argument. Select one of 'adam', 'sgd', or 'rmsprop'.")
 
     # Specify learning rate scheduler
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
@@ -504,21 +510,21 @@ if __name__ == "__main__":
     arg_parser.add_argument(
         "--num_layers",
         type=int,
-        default=5,
+        default=2,
         help="Number of hidden layers in model.",
     )
 
     arg_parser.add_argument(
         "--act_func",
         type=str,
-        default="relu",
+        default="mish",
         help="Activation function to use in hidden layers (relu, leaky-relu or mish).",
     )
 
     arg_parser.add_argument(
         "--dropout",
         type=float,
-        default=0.0,
+        default=0.2,
         help="Dropout ratio to use in hidden layers.",
     )
 
@@ -541,13 +547,6 @@ if __name__ == "__main__":
         type=bool,
         default=False,
         help="Whether to use Automatic Mixed Precision.",
-    )
-
-    arg_parser.add_argument(
-        "--use_compile",
-        type=bool,
-        default=False,
-        help="Whether to use torch.compile.",
     )
 
     # Parse args
