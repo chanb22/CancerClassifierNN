@@ -246,7 +246,8 @@ def test_loop(
             )
             true_cancer_types.append(target_cancer_type.detach().cpu().numpy())
 
-    print(f"Test | test loss = {running_loss / len(test_dataloader)}.")
+    test_loss = running_loss / len(test_dataloader)
+    print(f"Test | test loss = {test_loss}.")
 
     # Convert lists to numpy arrays
     predicted_cancer_types = numpy.concatenate(predicted_cancer_types)
@@ -277,6 +278,7 @@ def test_loop(
     # NOTE: We return macro avgs as opposed weighted avgs as macro better reflects imbalanced datasets (performance is worse but a better reflection)
 
     return (
+        test_loss,
         cancer_type_accuracy,
         report_dict["macro avg"]["f1-score"],
         report_dict["macro avg"]["precision"],
@@ -411,7 +413,7 @@ def main(args):
 
     # Test loop
     time_tracker.start()
-    test_accuracy, test_f1, test_precision, test_recall = test_loop(
+    test_loss, test_accuracy, test_f1, test_precision, test_recall = test_loop(
         test_dataloader,
         model,
         torch_device,
@@ -436,6 +438,7 @@ def main(args):
         args.act_func,
         args.dropout,
         val_loss,
+        test_loss,
         test_accuracy,
         test_f1,
         test_precision,

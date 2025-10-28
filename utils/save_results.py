@@ -15,6 +15,7 @@ def save_results(
     act_func,
     dropout,
     val_loss,
+    test_loss,
     test_accuracy,
     test_f1,
     test_precision,
