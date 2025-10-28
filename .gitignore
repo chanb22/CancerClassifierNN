@@ -4,5 +4,3 @@ __pycache__/
 *.pt
 *.pkl
 *.pickle
-*.csv
-!cancer-risk-factors.csv
