@@ -23,11 +23,14 @@ def save_results(
     train_time_usage,
     test_time_usage,
 ):
-    header = list(locals().keys())
+    header = ["datetime_str", "random_seed", "Batch Size", "Learning Rate", "Optimizer", 
+              "Num Layers", "Activation Function", "Dropout", "Validation Loss", 
+              "Test Loss", "Test Accuracy", "Test F1", "Test Precision", "Test Recall", 
+              "Train Time", "Test Time"]
     results_row = list(locals().values())[:-1]
     print(header)
     print(results_row)
-    filename = "./results.csv"
+    filename = "./results-tuning.csv"
     if os.path.exists(filename):
         # File exists, append the row
         with open(filename, mode="a", newline="") as file:
