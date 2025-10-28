@@ -453,6 +453,32 @@ def main(args):
         test_time_usage,
     )
 
+def hyperparameter_search(args):
+    print(f"Running automated hyperparameter search. Most of the other arguments will be ignored.")
+
+#    random_seeds = (11, 22, 33)
+    batch_sizes = (32, 64)
+    learning_rates = (0.01, 0.001, 0.0001)
+    optimizers = ("adam", "sgd")
+    num_layers = (1, 3, 5)
+    activation_functions = ("relu", "mish")
+    dropouts = (0.0, 0.1, 0.2)
+
+#    for random_seed in random_seeds:
+#        args.random_seed = random_seed
+    for batch_size in batch_sizes:
+        args.batch_size = batch_size
+        for learning_rate in learning_rates:
+            args.learning_rate = learning_rate
+            for optimizer in optimizers:
+                args.optimizer = optimizer
+                for num_layer in num_layers:
+                    args.num_layers = num_layer
+                    for activation_function in activation_functions:
+                        args.act_func = activation_function
+                        for dropout in dropouts:
+                            args.dropout = dropout
+                            main(args)
 
 if __name__ == "__main__":
 
@@ -531,7 +557,7 @@ if __name__ == "__main__":
     arg_parser.add_argument(
         "--early_stopping_patience",
         type=int,
-        default=20,
+        default=10,
         help="How many epochs to allow without improvement in loss before early stopping. Set to 0 to disable early stopping.",
     )
 
@@ -549,9 +575,19 @@ if __name__ == "__main__":
         help="Whether to use Automatic Mixed Precision.",
     )
 
+    arg_parser.add_argument(
+        "--hyperparameter_search",
+        type=bool,
+        default=False,
+        help="Whether to perform an automated hyperparameter search, which can take some time. When this option is specified, most other arguments are ignored.",
+    )
+
     # Parse args
     args = arg_parser.parse_args()
 
     print(f"Parsing args: {args}.")
 
-    main(args)
+    if args.hyperparameter_search:
+        hyperparameter_search(args)
+    else:
+        main(args)
