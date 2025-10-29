@@ -8,13 +8,15 @@ import seaborn as sns
 sns.set(style="whitegrid", context="talk", font="serif")
 
 # Confusion matrices
-cm_knn = np.array([
-    [73, 10,  7,  0,  2],
-    [13, 50, 10,  8,  3],
-    [11,  6, 86,  0,  2],
-    [ 1, 12, 10, 35,  3],
-    [18,  5,  9, 16, 10]
-])
+cm_knn = np.array(
+    [
+        [73, 10, 7, 0, 2],
+        [13, 50, 10, 8, 3],
+        [11, 6, 86, 0, 2],
+        [1, 12, 10, 35, 3],
+        [18, 5, 9, 16, 10],
+    ]
+)
 
 cm_nn = np.array(
     [
@@ -153,4 +155,28 @@ for cat_param in [
     plt.title(f"Validation Loss vs {cat_param}")
     plt.tight_layout()
     plt.savefig(f"val-vs-{cat_param.lower()}.png", dpi=300)
+    plt.clf()
+
+# Boxplots per categorical hyperparameter times
+for cat_param in [
+    "Optimizer",
+    "Activation Function",
+    "Batch Size",
+    "Num Layers",
+    "Dropout",
+    "Learning Rate",
+]:
+    plt.figure(figsize=(6, 4))
+    sns.boxplot(
+        x=cat_param,
+        y="Train Time",
+        data=df,
+        linewidth=3.0,
+        palette="Accent",
+        hue=cat_param,
+        legend=False,
+    )
+    plt.title(f"Train Time vs {cat_param}")
+    plt.tight_layout()
+    plt.savefig(f"train-time-vs-{cat_param.lower()}.png", dpi=300)
     plt.clf()
