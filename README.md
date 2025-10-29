@@ -30,3 +30,7 @@ Run `./scripts/cleanup.sh` when complete to remove generated files such as the v
 - Unays Bhad (BHDUNA001)
 - Channing Bellamy (BLLCHA013)
 - Raaziq Parkar (PRKRAA002)
+
+## GitLab Repository
+
+https://gitlab.cs.uct.ac.za/bllcha013/csc4025za2
