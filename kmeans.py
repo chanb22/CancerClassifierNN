@@ -13,6 +13,7 @@ from sklearn.metrics import f1_score, accuracy_score
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import confusion_matrix, classification_report
 
+print("---Running kmeans---")
 
 # Data partitioning -> directly from dataset
 df = pd.read_csv("cancer-risk-factors.csv")
@@ -92,4 +93,3 @@ print(confusion_matrix(y_test, y_test_pred), end="\n\n")
 
 print("Classification Report:")
 print(classification_report(y_test, y_test_pred, zero_division=0))
-

@@ -5,4 +5,4 @@
 # Date: 29 October 2025
 
 source ./venv/bin/activate
-./venv/bin/python3 knn.py
+./venv/bin/python3 main.py --hyperparameter_search True

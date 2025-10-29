@@ -10,7 +10,12 @@ import torch
 
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder, StandardScaler
-from sklearn.metrics import accuracy_score, classification_report, f1_score, confusion_matrix
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    f1_score,
+    confusion_matrix,
+)
 
 import pandas
 import numpy
@@ -19,12 +24,14 @@ import tqdm
 from utils.save_results import save_results
 from utils.time_tracker import TimeTracker
 
+
 class CancerDataset(torch.utils.data.Dataset):
     """
     Dataset class for the Cancer dataset
     Extends the PyTorch torch.utils.data.Dataset class
     Use this wrapped in a PyTorch Dataloader for mini-batch training
     """
+
     def __init__(
         self,
         input_features: numpy.ndarray,
@@ -51,8 +58,14 @@ class NeuralNetworkModel(torch.nn.Module):
     Neural network model definition class with configurable layers
     Extension of torch.nn.Module
     """
+
     def __init__(
-        self, input_dim:int=17, num_classes:int=5, n_layers:int=1, act_func:str="adam", dropout:float=0.2
+        self,
+        input_dim: int = 17,
+        num_classes: int = 5,
+        n_layers: int = 1,
+        act_func: str = "adam",
+        dropout: float = 0.2,
     ):
         super().__init__()
 
@@ -150,10 +163,6 @@ def train_loop(
 
             # Do gradient scaling
             gradient_scaler.scale(loss).backward()
-
-            # Do gradient clipping
-#            gradient_scaler.unscale_(optimizer)
-#            torch.nn.utils.clip_grad_norm_(model.parameters(), 0.5)
 
             # Feed loss for optimising using scaler
             gradient_scaler.step(optimizer)
@@ -279,15 +288,25 @@ def test_loop(
     print(report_str)
 
     # Recalc metrics report as dictionary to extract values
-    report_dict = classification_report(true_cancer_types, predicted_cancer_types, target_names=label_encoder_cancer_type.classes_, zero_division=1, output_dict=True)
+    report_dict = classification_report(
+        true_cancer_types,
+        predicted_cancer_types,
+        target_names=label_encoder_cancer_type.classes_,
+        zero_division=1,
+        output_dict=True,
+    )
 
     assert type(report_dict) is dict
 
     cancer_type_accuracy = accuracy_score(true_cancer_types, predicted_cancer_types)
     print(f"Cancer_Type Accuracy Score: {cancer_type_accuracy}")
-    cancer_f1_score = f1_score(true_cancer_types, predicted_cancer_types, average="weighted")
+    cancer_f1_score = f1_score(
+        true_cancer_types, predicted_cancer_types, average="weighted"
+    )
     print(f"Cancer_Type F1-Score: {cancer_f1_score}")
-    cancer_confusion_matrix = confusion_matrix(true_cancer_types, predicted_cancer_types)
+    cancer_confusion_matrix = confusion_matrix(
+        true_cancer_types, predicted_cancer_types
+    )
     print(f"Cancer_Type Confusion Matrix: \n{cancer_confusion_matrix}")
 
     # NOTE: We return macro avgs as opposed weighted avgs as macro better reflects imbalanced datasets (performance is worse but a better reflection)
@@ -400,7 +419,9 @@ def main(args):
     elif args.optimizer == "rmsprop":
         optimizer = torch.optim.RMSprop(model.parameters(), lr=args.learning_rate)
     else:
-        raise ValueError("Invalid optimizer argument. Select one of 'adam', 'sgd', or 'rmsprop'.")
+        raise ValueError(
+            "Invalid optimizer argument. Select one of 'adam', 'sgd', or 'rmsprop'."
+        )
 
     # Specify learning rate scheduler
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
@@ -470,12 +491,15 @@ def main(args):
         test_time_usage,
     )
 
+
 def hyperparameter_search(args):
     """
     Helper function to perform automated hyperparameter search by repeatedly calling main() with each parameter set.
     Using this function avoids repeating the one-time startup cost incurred from using external automation.
     """
-    print(f"Running automated hyperparameter search. Most of the other arguments will be ignored.")
+    print(
+        f"Running automated hyperparameter search. Most of the other arguments will be ignored."
+    )
 
     batch_sizes = (32, 64)
     learning_rates = (0.01, 0.001, 0.0001)
@@ -497,6 +521,7 @@ def hyperparameter_search(args):
                         for dropout in dropouts:
                             args.dropout = dropout
                             main(args)
+
 
 if __name__ == "__main__":
 
