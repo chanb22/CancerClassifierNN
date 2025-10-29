@@ -177,6 +177,7 @@ for cat_param in [
         legend=False,
     )
     plt.title(f"Train Time vs {cat_param}")
+    plt.ylabel("Train Time (seconds)")
     plt.tight_layout()
     plt.savefig(f"train-time-vs-{cat_param.lower()}.png", dpi=300)
     plt.clf()
