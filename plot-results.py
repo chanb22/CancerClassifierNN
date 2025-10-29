@@ -20,11 +20,11 @@ cm_knn = np.array(
 
 cm_nn = np.array(
     [
-        [77, 10, 2, 0, 3],
-        [9, 63, 6, 4, 2],
-        [4, 3, 95, 0, 3],
-        [0, 10, 8, 40, 3],
-        [15, 5, 5, 9, 24],
+        [71, 10, 3, 0, 8],
+        [7, 61, 7, 6, 3],
+        [4, 4, 92, 1, 4],
+        [0, 10, 7, 39, 5],
+        [10, 3, 4, 7, 34],
     ]
 )
 
@@ -77,13 +77,13 @@ knn_data = {
 
 nn_data = {
     "class": ["Breast", "Colon", "Lung", "Prostate", "Skin"],
-    "precision": [0.73, 0.69, 0.82, 0.75, 0.69],
-    "recall": [0.84, 0.75, 0.90, 0.66, 0.41],
-    "f1": [0.78, 0.72, 0.86, 0.70, 0.52],
+    "precision": [0.77, 0.69, 0.81, 0.74, 0.63],
+    "recall": [0.77, 0.73, 0.88, 0.64, 0.59],
+    "f1": [0.77, 0.71, 0.84, 0.68, 0.61],
 }
 
 knn_avg = {"precision": 0.62, "recall": 0.64, "f1": 0.61}
-nn_avg = {"precision": 0.74, "recall": 0.75, "f1": 0.74}
+nn_avg = {"precision": 0.74, "recall": 0.74, "f1": 0.74}
 
 df_knn = pd.DataFrame(knn_data).assign(model="Baseline")
 df_nn = pd.DataFrame(nn_data).assign(model="Neural Network")

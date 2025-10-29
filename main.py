@@ -523,7 +523,7 @@ if __name__ == "__main__":
     arg_parser.add_argument(
         "--learning_rate",
         type=float,
-        default=1e-4,
+        default=1e-2,
         help="Learning rate for the optimizer.",
     )
 
@@ -537,7 +537,7 @@ if __name__ == "__main__":
     arg_parser.add_argument(
         "--num_layers",
         type=int,
-        default=3,
+        default=1,
         help="Number of hidden layers in model.",
     )
 
