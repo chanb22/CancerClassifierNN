@@ -82,9 +82,6 @@ nn_data = {
     "f1": [0.77, 0.71, 0.84, 0.68, 0.61],
 }
 
-knn_avg = {"precision": 0.62, "recall": 0.64, "f1": 0.61}
-nn_avg = {"precision": 0.74, "recall": 0.74, "f1": 0.74}
-
 df_knn = pd.DataFrame(knn_data).assign(model="Baseline")
 df_nn = pd.DataFrame(nn_data).assign(model="Neural Network")
 
@@ -105,15 +102,24 @@ for metric in metrics:
     plt.clf()
 
 # Compare weighted averages (overall performance)
+knn_avg = {"accuracy": 0.64, "precision": 0.62, "recall": 0.64, "f1": 0.61}
+nn_avg = {"accuracy": 0.74, "precision": 0.74, "recall": 0.74, "f1": 0.74}
+
 avg_df = pd.DataFrame(
     {
-        "metric": ["precision", "recall", "f1"],
+        "metric": ["accuracy", "precision", "recall", "f1"],
         "Baseline": [
+            knn_avg["accuracy"],
             knn_avg["precision"],
             knn_avg["recall"],
             knn_avg["f1"],
         ],
-        "Neural Network": [nn_avg["precision"], nn_avg["recall"], nn_avg["f1"]],
+        "Neural Network": [
+            nn_avg["accuracy"],
+            nn_avg["precision"],
+            nn_avg["recall"],
+            nn_avg["f1"],
+        ],
     }
 )
 
