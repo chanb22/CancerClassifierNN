@@ -2,7 +2,7 @@
 ### Assignment 2: Neural Networks
 ### Department of Computer Science, University of Cape Town
 ### Authors: Unays Bhad (BHDUNA001), Channing Bellamy (BLLCHA013), Raaziq Parkar (PRKRAA002)
-### Date: 25 October 2025
+### Date: 29 October 2025
 
 import argparse
 
@@ -19,9 +19,12 @@ import tqdm
 from utils.save_results import save_results
 from utils.time_tracker import TimeTracker
 
-
 class CancerDataset(torch.utils.data.Dataset):
-    """Dataset class for the Cancer dataset"""
+    """
+    Dataset class for the Cancer dataset
+    Extends the PyTorch torch.utils.data.Dataset class
+    Use this wrapped in a PyTorch Dataloader for mini-batch training
+    """
     def __init__(
         self,
         input_features: numpy.ndarray,
@@ -43,10 +46,13 @@ class CancerDataset(torch.utils.data.Dataset):
         )
 
 
-class MultiHeadClassifier(torch.nn.Module):
-    """Neural network model definition class with configurable layers"""
+class NeuralNetworkModel(torch.nn.Module):
+    """
+    Neural network model definition class with configurable layers
+    Extension of torch.nn.Module
+    """
     def __init__(
-        self, input_dim:int=17, num_classes:int=5, n_layers:int=3, act_func:str="adam", dropout:float=0.2
+        self, input_dim:int=17, num_classes:int=5, n_layers:int=1, act_func:str="adam", dropout:float=0.2
     ):
         super().__init__()
 
@@ -98,7 +104,11 @@ def train_loop(
     checkpoint_path: str,
     use_amp: bool,
 ):
-    """Training loop for model that also performs validation."""
+    """
+    Training loop for model that also performs validation.
+    All arguments are required.
+    """
+
     # Init vars
     best_epoch = 0
     best_val_loss = float("inf")
@@ -216,7 +226,11 @@ def test_loop(
     criterion: torch.nn.modules.loss._Loss,
     label_encoder_cancer_type: LabelEncoder,
 ):
-    """Testing loop for model that also evaluates metrics using scikit-learn"""
+    """
+    Testing loop for model that also evaluates metrics using scikit-learn
+    All arguments are required.
+    """
+
     # Init vars
     running_loss = 0.0
     predicted_cancer_types = []
@@ -288,7 +302,10 @@ def test_loop(
 
 
 def main(args):
-    """Main loop which sets up model for training and evaluation, taking many arguments in args.*"""
+    """
+    Main loop which sets up model for training and evaluation, taking many arguments in args.*
+    This will automatically run when starting this script.
+    """
 
     # Determine if CPU or CUDA being used
     torch_device = (
@@ -363,7 +380,7 @@ def main(args):
     )
 
     # Specify model
-    model = MultiHeadClassifier(
+    model = NeuralNetworkModel(
         input_dim=17,
         num_classes=5,
         n_layers=args.num_layers,

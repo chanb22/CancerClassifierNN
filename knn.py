@@ -2,7 +2,7 @@
 ### Assignment 2: Neural Networks 
 ### Department of Computer Science, University of Cape Town 
 ### Authors: Unays Bhad (BHDUNA001), Channing Bellamy (BLLCHA013), Raaziq Parkar (PRKRAA002) 
-### Date: October 2025
+### Date: 29 October 2025
 
 ## KNN BASELINE MODEL FOR CANCER RISK PREDICTION
 
