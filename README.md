@@ -1,5 +1,7 @@
 # CSC4025Z Artificial Intelligence Assignment 2: Neural Networks
 
+Neural network model dedicated to the classification of cancer types a patient is likely to have.
+
 ## Requirements
 
 - Python (tested with version 3.13.7)
